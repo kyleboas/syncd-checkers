@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkers</title>
+<link rel="stylesheet" href="syncd-ui.css">
+</head>
+<body class="game">
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">⛀</span>Checkers</div><div class="meta" id="meta"></div></header>
+  <div class="seats" id="seats"></div>
+  <div class="status" id="status">Loading…</div>
+  <div class="board board-checker" id="board" style="--cols: 8; --rows: 8; --chrome: 170px"></div>
+</main>
+<script src="syncd-game.js"></script>
+<script src="table.js"></script>
+<script>
+// Two players, everyone else watches; table.js handles seats, turns and Play again.
+// Jumps are compulsory; a piece that jumps keeps jumping while it can; reaching the far row crowns it.
+var board, turn, chain, res, last, sel = null;
+function at(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8 ? board[r][c] : undefined; }
+function dirs(p) { return p.k ? [-1, 1] : [p.s === 0 ? -1 : 1]; }
+function movesFrom(r, c, jumpsOnly) {
+  var p = board[r][c], out = [];
+  dirs(p).forEach(function (dr) {
+    [-1, 1].forEach(function (dc) {
+      var a = at(r + dr, c + dc);
+      if (a === null && !jumpsOnly) out.push({ f: [r, c], t: [r + dr, c + dc] });
+      if (a && a.s !== p.s && at(r + 2 * dr, c + 2 * dc) === null) out.push({ f: [r, c], t: [r + 2 * dr, c + 2 * dc], j: 1 });
+    });
+  });
+  return out;
+}
+// Every legal move for the side to play. Mid multi-jump only that piece goes on.
+function legal() {
+  if (res) return [];
+  if (chain) return movesFrom(chain[0], chain[1], true);
+  var all = [];
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (board[r][c] && board[r][c].s === turn) all = all.concat(movesFrom(r, c));
+  var jumps = all.filter(function (m) { return m.j; });
+  return jumps.length ? jumps : all;
+}
+function same(a, b) { return a[0] === b[0] && a[1] === b[1]; }
+function isArr(x) { return Array.isArray(x) && x.length === 2 && x.every(function (n) { return n === (n | 0); }); }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function count(s) { var n = 0; board.forEach(function (row) { row.forEach(function (p) { if (p && p.s === s) n++; }); }); return n; }
+
+Table.start({
+  names: ['Red', 'Black'], tones: ['red', 'dark'],
+  reset: function () {
+    board = [];
+    for (var r = 0; r < 8; r++) {
+      board.push([]);
+      for (var c = 0; c < 8; c++) board[r].push((r + c) % 2 && r < 3 ? { s: 1, k: false } : (r + c) % 2 && r > 4 ? { s: 0, k: false } : null);
+    }
+    turn = 0; chain = null; res = null; last = null; sel = null;
+  },
+  turn: function () { return turn; },
+  result: function () { return res; },
+  note: function () { return chain ? 'Keep jumping' : ''; },
+  play: function (seat, d) {
+    if (!d || !isArr(d.f) || !isArr(d.t)) return false;
+    var m = legal().filter(function (x) { return same(x.f, d.f) && same(x.t, d.t); })[0];
+    if (!m) return false;
+    var p = board[m.f[0]][m.f[1]];
+    board[m.f[0]][m.f[1]] = null;
+    board[m.t[0]][m.t[1]] = p;
+    if (m.j) board[(m.f[0] + m.t[0]) / 2][(m.f[1] + m.t[1]) / 2] = null;
+    var crowned = !p.k && (m.t[0] === 0 || m.t[0] === 7);
+    if (crowned) p.k = true;
+    last = m; sel = null;
+    chain = m.j && !crowned && movesFrom(m.t[0], m.t[1], true).length ? m.t : null;
+    if (!chain) turn = 1 - turn;
+    if (!legal().length) res = { winner: 1 - turn };
+    return true;
+  },
+  draw: function (ctx) {
+    var list = ctx.canMove ? legal() : [];
+    if (!ctx.canMove) sel = null;
+    if (chain) sel = chain;
+    document.getElementById('meta').textContent = 'Red ' + count(0) + ' · Black ' + count(1);
+    var g = document.getElementById('board');
+    g.innerHTML = '';
+    for (var i = 0; i < 64; i++) {
+      var r0 = Math.floor(i / 8), c0 = i % 8, rr = ctx.flip ? 7 - r0 : r0, cc = ctx.flip ? 7 - c0 : c0;
+      var sq = el('button', 'cell ' + ((rr + cc) % 2 ? 'sq-dark' : 'sq-light'));
+      sq.setAttribute('aria-label', 'row ' + (rr + 1) + ' column ' + (cc + 1));
+      var p = board[rr][cc];
+      if (p) sq.appendChild(el('span', 'piece ' + (p.s === 0 ? 'tone-red' : 'tone-dark'), p.k ? '♛' : ''));
+      if (last && (same(last.f, [rr, cc]) || same(last.t, [rr, cc]))) sq.classList.add('is-last');
+      if (ctx.canMove) {
+        var from = list.some(function (m) { return same(m.f, [rr, cc]); });
+        var to = sel && list.filter(function (m) { return same(m.f, sel) && same(m.t, [rr, cc]); })[0];
+        if (from || to) sq.classList.add('is-playable');
+        if (sel && same(sel, [rr, cc])) sq.classList.add('is-selected');
+        if (to) sq.classList.add('is-target');
+        sq.onclick = (function (r, c, from, to) {
+          return function () {
+            if (to) { ctx.send({ f: to.f, t: to.t }); sel = null; }
+            else if (from) sel = [r, c];
+            else sel = null;
+            Table.redraw();
+          };
+        })(rr, cc, from, to);
+      }
+      g.appendChild(sq);
+    }
+  },
+});
+</script>
+</body>
+</html>
