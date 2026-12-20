@@ -6,13 +6,14 @@
 <title>Checkers</title>
 <link rel="stylesheet" href="syncd-ui.css">
 </head>
-<body class="game">
+<body class="game skinned skin-checkers">
 <main class="app">
   <header class="topbar"><div class="brand">Checkers<span class="meta" id="meta"></span></div><div class="seats" id="seats"></div></header>
   <div class="status" id="status">Loading…</div>
   <div class="board board-checker" id="board" style="--cols: 8; --rows: 8; --chrome: 112px"></div>
 </main>
 <script src="syncd-game.js"></script>
+<script src="motion.js"></script>
 <script src="table.js"></script>
 <script>
 // Two players, everyone else watches; table.js handles seats, turns and Play again.
@@ -46,6 +47,7 @@ function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.cl
 function count(s) { var n = 0; board.forEach(function (row) { row.forEach(function (p) { if (p && p.s === s) n++; }); }); return n; }
 
 Table.start({
+  motion: true, // pieces slide, pop in and fade (motion.js), confetti on a win
   names: ['Red', 'Black'], tones: ['red', 'dark'],
   reset: function () {
     board = [];
@@ -86,7 +88,7 @@ Table.start({
       var sq = el('button', 'cell ' + ((rr + cc) % 2 ? 'sq-dark' : 'sq-light'));
       sq.setAttribute('aria-label', 'row ' + (rr + 1) + ' column ' + (cc + 1));
       var p = board[rr][cc];
-      if (p) sq.appendChild(el('span', 'piece ' + (p.s === 0 ? 'tone-red' : 'tone-dark'), p.k ? '♛' : ''));
+      if (p) sq.appendChild(el('span', 'piece ' + (p.s === 0 ? 'tone-red' : 'tone-dark') + (p.k ? ' is-king' : ''), p.k ? '♛' : ''));
       if (last && (same(last.f, [rr, cc]) || same(last.t, [rr, cc]))) sq.classList.add('is-last');
       if (ctx.canMove) {
         var from = list.some(function (m) { return same(m.f, [rr, cc]); });
@@ -106,6 +108,20 @@ Table.start({
       g.appendChild(sq);
     }
   },
+});
+</script>
+<script src="help.js"></script>
+<script>
+Help.start({
+  id: 'checkers',
+  title: 'Checkers',
+  steps: [
+    { text: 'Red goes first. Tap one of your pieces, then tap a marked square. Pieces move one square at a time, at a slant, toward the other side.', play: [{ f: [5, 2], t: [4, 3] }, { f: [2, 7], t: [3, 6] }, { f: [6, 1], t: [5, 2] }] },
+    { text: 'To capture a piece, jump over it into the empty square behind it. If you can jump, you have to.', play: [{ f: [5, 2], t: [4, 3] }, { f: [2, 5], t: [3, 4] }, { f: [4, 3], t: [2, 5] }, { f: [1, 6], t: [3, 4] }] },
+    { text: 'Now you try. You’re Red. Jump over the black piece in front of you.', setup: [{ f: [5, 2], t: [4, 3] }, { f: [2, 5], t: [3, 4] }], try: true, done: 'Got it! If you can jump again, keep going with the same piece.' },
+    { text: 'Get a piece all the way to the other side and it becomes a king (♛). Kings can move backward too. You win when the other player has no pieces left or can’t move.' },
+    { text: 'Playing in a Syncd room? Tap Play Red or Play Black at the top to join the game. Everyone else watches. Playing alone? You play both sides.' },
+  ],
 });
 </script>
 </body>
