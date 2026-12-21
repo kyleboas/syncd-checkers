@@ -118,7 +118,7 @@ Help.start({
   steps: [
     { text: 'Red goes first. Tap one of your pieces, then tap a marked square. Pieces move one square at a time, at a slant, toward the other side.', play: [{ f: [5, 2], t: [4, 3] }, { f: [2, 7], t: [3, 6] }, { f: [6, 1], t: [5, 2] }] },
     { text: 'To capture a piece, jump over it into the empty square behind it. If you can jump, you have to.', play: [{ f: [5, 2], t: [4, 3] }, { f: [2, 5], t: [3, 4] }, { f: [4, 3], t: [2, 5] }, { f: [1, 6], t: [3, 4] }] },
-    { text: 'Now you try. You’re Red. Jump over the black piece in front of you.', setup: [{ f: [5, 2], t: [4, 3] }, { f: [2, 5], t: [3, 4] }], try: true, done: 'Got it! If you can jump again, keep going with the same piece.' },
+    { text: 'Now you try. You’re Red. Jump over the black piece in front of you.', setup: [{ f: [5, 2], t: [4, 3] }, { f: [2, 5], t: [3, 4] }], try: true, show: [{ f: [4, 3], t: [2, 5] }], done: 'Got it! If you can jump again, keep going with the same piece.' },
     { text: 'Get a piece all the way to the other side and it becomes a king (♛). Kings can move backward too. You win when the other player has no pieces left or can’t move.' },
     { text: 'Playing in a Syncd room? Tap Play Red or Play Black at the top to join the game. Everyone else watches. Playing alone? You play both sides.' },
   ],
